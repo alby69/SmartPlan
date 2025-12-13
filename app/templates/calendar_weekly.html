@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{{ title }}</h2>
+    
+    <div class="row mb-3">
+        <div class="col-4">
+            <a href="{{ url_for('main.weekly_calendar', year=prev_week_year, week_num=prev_week_num) }}" class="btn btn-outline-primary">&larr; Settimana Precedente</a>
+        </div>
+        <div class="col-4 text-center">
+            <h4 class="mb-0">{{ title }}</h4>
+        </div>
+        <div class="col-4 text-right">
+            <a href="{{ url_for('main.weekly_calendar', year=next_week_year, week_num=next_week_num) }}" class="btn btn-outline-primary">Settimana Successiva &rarr;</a>
+        </div>
+    </div>
+
+    <table class="table table-bordered text-center calendar-table">
+        <thead>
+            <tr>
+                <th>Lunedì</th>
+                <th>Martedì</th>
+                <th>Mercoledì</th>
+                <th>Giovedì</th>
+                <th>Venerdì</th>
+                <th>Sabato</th>
+                <th>Domenica</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                {% for day_data in week_days %}
+                <td class="{% if day_data.date and day_data.date.day == (now.day if now.month == day_data.date.month and now.year == day_data.date.year else -1) %} current-day {% endif %}">
+                    <div class="day-number">
+                        {{ day_data.date.strftime('%d %b') if day_data.date else '' }}
+                    </div>
+                    <small>
+                        {% for utente, req in day_data.requests %}
+                            <div>
+                                <strong>{{ utente.nome }} {{ utente.cognome }}</strong>
+                                <br>
+                                {% if req.note_utente %}<span class="text-info">{{ req.note_utente }}</span>{% endif %}
+                            </div>
+                        {% else %}
+                            <span class="text-muted">Nessuno</span>
+                        {% endfor %}
+                    </small>
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .calendar-table td {
+        height: 100px; /* Adjust as needed */
+        vertical-align: top;
+        font-size: 0.85em;
+    }
+    .day-number {
+        font-size: 1.2em;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .current-day {
+        background-color: #d1ecf1; /* Light blue for current day */
+        border-radius: 50%;
+        padding: 3px;
+        display: inline-block;
+    }
+    .calendar-table ul {
+        list-style-type: none;
+        padding: 0;
+        margin: 0;
+    }
+    .calendar-table ul li {
+        margin-bottom: 3px;
+    }
+</style>
+
+{% endblock %}

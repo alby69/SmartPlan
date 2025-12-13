@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_form_helper.html" import render_field %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{ title }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.richiesta_smart_working') }}" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    {{ render_field(form.data_inizio_periodo) }}
+                    {{ render_field(form.data_fine_periodo) }}
+                    
+                    <div class="form-group">
+                        {{ form.giorni_settimana.label(class="form-label") }}
+                        <div>
+                            {% for subfield in form.giorni_settimana %}
+                                <div class="form-check form-check-inline">
+                                    {{ subfield(class="form-check-input") }}
+                                    {{ subfield.label(class="form-check-label") }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% if form.giorni_settimana.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.giorni_settimana.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    {{ render_field(form.note_utente) }}
+                    
+                    {{ form.submit(class="btn btn-primary btn-block mt-4") }}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

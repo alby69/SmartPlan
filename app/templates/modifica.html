@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_form_helper.html" import render_field %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card w-75 mx-auto">
+    <div class="card-header">
+        <h2>{{ title }}</h2>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="" novalidate>
+            {{ form.hidden_tag() }} {# Token CSRF #}
+            
+            {% if model_name == 'utente' %}
+                <div class="form-row">
+                    <div class="col-md-6">
+                        {{ render_field(form.nome) }}
+                    </div>
+                    <div class="col-md-6">
+                        {{ render_field(form.cognome) }}
+                    </div>
+                </div>
+                {{ render_field(form.email) }}
+                <div class="form-row">
+                    <div class="col-md-6">
+                        {{ render_field(form.password) }}
+                    </div>
+                    <div class="col-md-6">
+                        {{ render_field(form.password2) }}
+                    </div>
+                </div>
+                <hr>
+                {{ render_field(form.ufficio) }}
+                {{ render_field(form.roles) }}
+                {{ render_field(form.responsabile) }}
+            {% else %}
+                {# Rendering generico per Ruolo e Ufficio (hanno un solo campo) #}
+                {% for field in form if field.widget.input_type != 'hidden' and field.type != 'SubmitField' %}
+                    {{ render_field(field) }}
+                {% endfor %}
+            {% endif %}
+
+            <div class="mt-3">
+                {{ form.submit(class="btn btn-primary") }}
+                <a href="{{ url_for('main.gestione', model_name=model_name) }}" class="btn btn-secondary">Annulla</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
