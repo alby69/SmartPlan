@@ -1,6 +1,6 @@
 from flask import render_template, flash, redirect, url_for, Blueprint, request, abort
 from app import db
-from app.forms import RuoloForm, UfficioForm, UtenteForm, EditUtenteForm, RichiestaSmartWorkingForm, GestioneRichiesteForm # Added new forms
+from app.forms import RuoloForm, UfficioForm, UtenteForm, EditUtenteForm, RichiestaSmartWorkingForm, GestioneRichiesteForm, CalendarFilterForm, ModificaRichiestaForm
 from app.models import Ruolo, Ufficio, Utente, Richiesta # Added Richiesta model
 from werkzeug.security import generate_password_hash
 from app.decorators import admin_required, manager_required # Added manager_required
@@ -8,38 +8,69 @@ from flask_login import login_required, current_user # Added current_user
 import json # To handle JSON field for giorni_settimana
 from datetime import datetime, date, timedelta # Added for calendar views
 import calendar # Added for calendar views
+from sqlalchemy import or_
+from sqlalchemy.orm import selectinload
 
 # Helper function to get smart working requests for a given date range
-def get_smart_requests_for_period(start_date, end_date):
+def get_smart_requests_for_period(start_date, end_date, query=None):
     """
-    Fetches smart working requests that are active within the given date range.
-    Returns a dictionary where keys are dates and values are lists of (user, request) tuples.
+    Fetches smart working requests that are active within the given date range,
+    handling parent-child override logic correctly.
     """
-    # Query all requests that overlap with the period
-    # A request (start, end) overlaps with (period_start, period_end) if:
-    # (start <= period_end) AND (end >= period_start)
-    all_overlapping_requests = Richiesta.query.filter(
+    if query is None:
+        query = Richiesta.query
+
+    # Eagerly load modifications to avoid N+1 queries.
+    # We only need to query for base requests that overlap with the period.
+    base_requests_query = query.options(selectinload(Richiesta.modifiche)).filter(
+        Richiesta.parent_id.is_(None),
         Richiesta.data_inizio_periodo <= end_date,
         Richiesta.data_fine_periodo >= start_date
-    ).all()
+    )
+    
+    all_base_requests = base_requests_query.all()
 
     requests_by_date = {}
-    for single_date in (start_date + timedelta(n) for n in range((end_date - start_date).days + 1)):
-        requests_by_date[single_date] = []
+    for i in range((end_date - start_date).days + 1):
+        day = start_date + timedelta(days=i)
+        requests_by_date[day] = []
 
-    for req in all_overlapping_requests:
-        giorni_sw = json.loads(req.giorni_settimana) # Days of week for this request
+    # Create a map of users to their requests for efficient lookup
+    user_req_map = {}
+    for req in all_base_requests:
+        if req.id_utente not in user_req_map:
+            user_req_map[req.id_utente] = []
+        user_req_map[req.id_utente].append(req)
 
-        # Iterate through each day of the request's period
-        current_req_date = req.data_inizio_periodo
-        while current_req_date <= req.data_fine_periodo:
-            if start_date <= current_req_date <= end_date: # Check if this day is within the period we care about
-                # Check if the day of the week matches one of the smart working days
-                day_of_week_str = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'][current_req_date.weekday()]
-                if day_of_week_str in giorni_sw:
-                    requests_by_date[current_req_date].append((req.utente, req))
-            current_req_date += timedelta(days=1)
+    for user_id, requests in user_req_map.items():
+        for day in requests_by_date:
+            day_of_week_str = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'][day.weekday()]
             
+            effective_req = None
+
+            # Find the base request active for this day
+            active_base_req = None
+            for req in requests:
+                if req.data_inizio_periodo <= day <= req.data_fine_periodo:
+                    active_base_req = req
+                    break # Assume only one base request can be active
+            
+            if not active_base_req:
+                continue
+
+            effective_req = active_base_req
+            
+            # Check for an overriding modification
+            for mod in active_base_req.modifiche:
+                if mod.data_inizio_periodo <= day <= mod.data_fine_periodo:
+                    effective_req = mod
+                    break # Found the override
+
+            # Check if the user is in smart working according to the effective request
+            giorni_sw = json.loads(effective_req.giorni_settimana)
+            if day_of_week_str in giorni_sw:
+                requests_by_date[day].append((effective_req.utente, effective_req))
+
     return requests_by_date
 
 # Creiamo un Blueprint per organizzare le rotte
@@ -188,6 +219,7 @@ def richiesta_smart_working():
     if form.validate_on_submit():
         richiesta = Richiesta(
             id_utente=current_user.id,
+            nome=form.nome.data,
             data_inizio_periodo=form.data_inizio_periodo.data,
             data_fine_periodo=form.data_fine_periodo.data,
             giorni_settimana=json.dumps(form.giorni_settimana.data), # Store as JSON string
@@ -223,7 +255,7 @@ def richiesta_smart_working():
 @login_required
 def mie_richieste():
     """Mostra all'utente le proprie richieste di smart working."""
-    richieste = Richiesta.query.filter_by(id_utente=current_user.id).order_by(Richiesta.data_creazione.desc()).all()
+    richieste = Richiesta.query.filter_by(id_utente=current_user.id, parent_id=None).order_by(Richiesta.data_creazione.desc()).all()
     user_role_names = []
     if current_user.is_authenticated:
         user_role_names = [role.nome_ruolo for role in current_user.roles]
@@ -253,14 +285,57 @@ def smart_working_calendar():
     now = datetime.now()
     return redirect(url_for('main.monthly_calendar', year=now.year, month=now.month))
 
-@main.route('/calendar/monthly/<int:year>/<int:month>')
+@main.route('/calendar/monthly/<int:year>/<int:month>', methods=['GET', 'POST'])
 @login_required
 def monthly_calendar(year, month):
     """Displays a monthly calendar view of smart working requests."""
-    user_role_names = []
-    if current_user.is_authenticated:
-        user_role_names = [role.nome_ruolo for role in current_user.roles]
+    form = CalendarFilterForm(request.form)
     
+    user_role_names = [role.nome_ruolo for role in current_user.roles]
+    
+    # Base query for requests
+    base_query = Richiesta.query
+
+    # --- Permissions Logic ---
+    if 'Admin' in user_role_names:
+        # Admin can see all requests
+        pass
+    elif 'Responsabile' in user_role_names:
+        # Manager can see their own requests and their employees' requests
+        dipendenti_ids = [d.id for d in current_user.dipendenti.all()]
+        base_query = base_query.filter(or_(
+            Richiesta.id_utente == current_user.id,
+            Richiesta.id_utente.in_(dipendenti_ids)
+        ))
+    else:
+        # Employee can see their own requests (any status) and others' approved requests
+        base_query = base_query.filter(or_(
+            Richiesta.id_utente == current_user.id,
+            Richiesta.stato == 'Approvata'
+        ))
+
+    # --- Filtering Logic ---
+    if form.validate_on_submit() and form.submit.data:
+        query_needs_user_join = False
+        if form.ufficio.data or form.responsabile.data:
+            query_needs_user_join = True
+
+        if query_needs_user_join:
+            base_query = base_query.join(Richiesta.utente)
+
+        if form.ufficio.data:
+            base_query = base_query.filter(Utente.id_ufficio == form.ufficio.data.id)
+        if form.stato.data:
+            base_query = base_query.filter(Richiesta.stato == form.stato.data)
+        if form.dipendente.data:
+            base_query = base_query.filter(Richiesta.id_utente == form.dipendente.data.id)
+        if form.responsabile.data:
+            base_query = base_query.filter(Utente.id_responsabile == form.responsabile.data.id)
+    
+    if request.form.get('clear'):
+        # Redirect to clear the form and filters
+        return redirect(url_for('main.monthly_calendar', year=year, month=month))
+        
     menu_items_for_template = []
     for item in main_menu_items:
         item_copy = item.copy()
@@ -280,8 +355,8 @@ def monthly_calendar(year, month):
     first_day_of_month = date(year, month, 1)
     last_day_of_month = date(year, month, calendar.monthrange(year, month)[1])
 
-    # Get smart working requests for the entire month
-    smart_requests_data = get_smart_requests_for_period(first_day_of_month, last_day_of_month)
+    # Get smart working requests for the entire month using the filtered query
+    smart_requests_data = get_smart_requests_for_period(first_day_of_month, last_day_of_month, query=base_query)
 
     # Prepare calendar grid
     cal = calendar.Calendar(firstweekday=calendar.MONDAY) # Start week on Monday
@@ -311,14 +386,14 @@ def monthly_calendar(year, month):
         title=f'Calendario Smart Working - {first_day_of_month.strftime("%B %Y")}',
         year=year,
         month=month,
+        form=form,
         calendar_grid=calendar_grid,
         prev_month_year=prev_month_date.year,
         prev_month_month=prev_month_date.month,
         next_month_year=next_month_date.year,
         next_month_month=next_month_date.month,
         main_menu_items=menu_items_for_template,
-        user_role_names=user_role_names, # Keep this for consistency, though not directly used in Jinja2 anymore for menu visibility
-        smart_requests=smart_requests_data,
+        user_role_names=user_role_names,
         now=datetime.now()
     )
 
@@ -599,3 +674,47 @@ def modifica(model_name, id):
         main_menu_items=menu_items_for_template,
         user_role_names=user_role_names
     )
+
+@main.route('/richiesta/delete/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def delete_richiesta(id):
+    """Permette a un admin di cancellare una richiesta."""
+    richiesta = Richiesta.query.get_or_404(id)
+    db.session.delete(richiesta)
+    db.session.commit()
+    flash('La richiesta è stata cancellata con successo.', 'success')
+    return redirect(url_for('main.mie_richieste'))
+
+@main.route('/richiesta/modifica/<int:id>', methods=['GET', 'POST'])
+@login_required
+def modifica_richiesta(id):
+    """Permette all'utente di modificare una propria richiesta di smart working."""
+    parent_richiesta = Richiesta.query.get_or_404(id)
+
+    # Security check: users can only modify their own requests, and not a modification itself
+    if parent_richiesta.id_utente != current_user.id or parent_richiesta.parent_id is not None:
+        abort(403)
+
+    form = ModificaRichiestaForm()
+
+    if form.validate_on_submit():
+        modifica = Richiesta(
+            id_utente=current_user.id,
+            parent_id=parent_richiesta.id,
+            nome=form.nome.data or f"Modifica a '{parent_richiesta.nome}'",
+            data_inizio_periodo=form.data_inizio_periodo.data,
+            data_fine_periodo=form.data_fine_periodo.data,
+            giorni_settimana=json.dumps(form.giorni_settimana.data),
+            note_utente=form.note_utente.data,
+            stato='Ricevuta'
+        )
+        db.session.add(modifica)
+        db.session.commit()
+        flash('La tua richiesta di modifica è stata inviata con successo!', 'success')
+        return redirect(url_for('main.mie_richieste'))
+    elif request.method == 'GET':
+        form.nome.data = f"Modifica a '{parent_richiesta.nome}'"
+        form.parent_id.data = parent_richiesta.id
+
+    return render_template('modifica_richiesta.html', title='Crea Modifica Richiesta', form=form, parent_richiesta=parent_richiesta)

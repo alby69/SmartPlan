@@ -82,36 +82,58 @@ Con l'ambiente virtuale attivo, installa tutte le librerie necessarie:
 pip install -r requirements.txt
 ```
 
-**4. Inizializza il Database**
-Crea lo schema del database e popola con i dati iniziali.
-
+**4. Imposta le Variabili d'Ambiente**
 ```bash
 # Imposta la variabile d'ambiente FLASK_APP
 export FLASK_APP=app.py
-
-# Elimina il database esistente (necessario per applicare le modifiche allo schema)
-rm instance/app.db
-
-# Avvia la shell di Flask e crea le tabelle
-flask shell
-```
-Dentro la shell (`>>>`), digita:
-```python
->>> db.create_all()
->>> exit()
 ```
 
-**5. Crea un Utente Amministratore**
-Utilizza il comando CLI personalizzato per creare il tuo primo utente con privilegi di amministratore. Questo comando creerà anche i ruoli e l'ufficio 'Admin'/'Amministrazione' se non esistono.
+**5. Inizializza il Database**
+La prima volta che imposti il progetto, o ogni volta che ci sono aggiornamenti dello schema, usa Flask-Migrate per creare o aggiornare il database.
+```bash
+# Crea o aggiorna il database all'ultima versione
+flask db upgrade
+```
+
+**6. Crea un Utente Amministratore**
+Utilizza il comando CLI personalizzato per creare il tuo primo utente con privilegi di amministratore.
 ```bash
 flask create-admin tua_email@example.com tua_password --nome "NomeAdmin" --cognome "CognomeAdmin"
 ```
 Sostituisci `tua_email@example.com` e `tua_password` con le credenziali desiderate.
 
-**6. Popola il Database con Dati di Esempio (Opzionale)**
+**7. Popola il Database con Dati di Esempio (Opzionale)**
 Per testare l'applicazione con un set di dati più completo (ruoli, uffici, utenti di esempio), esegui:
 ```bash
 flask populate-db
+```
+
+---
+
+## Gestione del Database con Flask-Migrate
+
+Questo progetto usa **Flask-Migrate** per gestire le modifiche allo schema del database in modo non distruttivo.
+
+### Setup Iniziale (Solo la prima volta)
+Se stai configurando il progetto da zero e la cartella `migrations` non esiste, esegui:
+```bash
+flask db init
+```
+Questo comando è già stato eseguito per questo progetto.
+
+### Flusso di Lavoro per le Migrazioni
+Ogni volta che apporti modifiche ai modelli in `app/models.py` (es. aggiungi una colonna o una nuova tabella), segui questi passaggi per aggiornare il database:
+
+**1. Genera la migrazione**
+Crea automaticamente uno script di migrazione che riflette le tue modifiche:
+```bash
+flask db migrate -m "Messaggio descrittivo delle modifiche"
+```
+
+**2. Applica la migrazione**
+Applica le modifiche al database:
+```bash
+flask db upgrade
 ```
 
 ---

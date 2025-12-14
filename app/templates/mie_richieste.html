@@ -16,6 +16,7 @@
                         <thead>
                             <tr>
                                 <th scope="col">#</th>
+                                <th scope="col">Nome</th>
                                 <th scope="col">Periodo</th>
                                 <th scope="col">Giorni Smart</th>
                                 <th scope="col">Stato</th>
@@ -23,12 +24,18 @@
                                 <th scope="col">Note Resp.</th>
                                 <th scope="col">Creata il</th>
                                 <th scope="col">Ultima Modifica</th>
+                                <th scope="col">Azioni</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for richiesta in richieste %}
-                            <tr>
-                                <td>{{ loop.index }}</td>
+                            <tr data-toggle="collapse" data-target="#modifiche-{{ richiesta.id }}" class="accordion-toggle">
+                                <td>
+                                    {% if richiesta.modifiche %}
+                                        <i class="fas fa-chevron-down"></i>
+                                    {% endif %}
+                                </td>
+                                <td>{{ richiesta.nome or 'N/D' }}</td>
                                 <td>{{ richiesta.data_inizio_periodo.strftime('%d/%m/%Y') }} - {{ richiesta.data_fine_periodo.strftime('%d/%m/%Y') }}</td>
                                 <td>
                                     {% if richiesta.giorni_settimana %}
@@ -49,12 +56,66 @@
                                 <td>{{ richiesta.note_responsabile or '-' }}</td>
                                 <td>{{ richiesta.data_creazione.strftime('%d/%m/%Y %H:%M') }}</td>
                                 <td>{{ richiesta.data_ultima_modifica.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('main.modifica_richiesta', id=richiesta.id) }}" class="btn btn-info btn-sm">Modifica</a>
+                                    {% if 'Admin' in user_role_names %}
+                                    <form action="{{ url_for('main.delete_richiesta', id=richiesta.id) }}" method="POST" onsubmit="return confirm('Sei sicuro di voler cancellare questa richiesta?');" style="display: inline;">
+                                        <button type="submit" class="btn btn-danger btn-sm">Elimina</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="10" class="p-0">
+                                    <div id="modifiche-{{ richiesta.id }}" class="collapse">
+                                        {% if richiesta.modifiche %}
+                                        <table class="table table-sm bg-light">
+                                            <thead class="thead-light">
+                                                <tr>
+                                                    <th>Nome</th>
+                                                    <th>Periodo</th>
+                                                    <th>Giorni Smart</th>
+                                                    <th>Stato</th>
+                                                    <th>Azioni</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for modifica in richiesta.modifiche %}
+                                                <tr>
+                                                    <td>{{ modifica.nome or 'Modifica' }}</td>
+                                                    <td>{{ modifica.data_inizio_periodo.strftime('%d/%m/%Y') }} - {{ modifica.data_fine_periodo.strftime('%d/%m/%Y') }}</td>
+                                                    <td>
+                                                        {% if modifica.giorni_settimana %}
+                                                            {% set giorni_mod = modifica.giorni_settimana | fromjson %}
+                                                            {{ giorni_mod | join(', ') }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td><span class="badge 
+                                                        {% if modifica.stato == 'Approvata' %}badge-success
+                                                        {% elif modifica.stato == 'Rifiutata' %}badge-danger
+                                                        {% else %}badge-secondary
+                                                        {% endif %}">
+                                                        {{ modifica.stato }}
+                                                    </span></td>
+                                                    <td>
+                                                        {% if 'Admin' in user_role_names %}
+                                                        <form action="{{ url_for('main.delete_richiesta', id=modifica.id) }}" method="POST" onsubmit="return confirm('Sei sicuro di voler cancellare questa richiesta?');" style="display: inline;">
+                                                            <button type="submit" class="btn btn-danger btn-sm">Elimina</button>
+                                                        </form>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                        {% endif %}
+                                    </div>
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
-                </div>
-                {% else %}
+                </div>                {% else %}
                 <p class="text-muted">Non hai ancora inviato nessuna richiesta di smart working.</p>
                 {% endif %}
                 <div class="mt-3">

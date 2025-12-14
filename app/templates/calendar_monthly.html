@@ -1,18 +1,54 @@
 {% extends "base.html" %}
+{% from "_form_helper.html" import render_field %}
 
 {% block content %}
 <div class="container mt-4">
     <h2>{{ title }}</h2>
     
-    <div class="row mb-3">
-        <div class="col-4">
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-4">
             <a href="{{ url_for('main.monthly_calendar', year=prev_month_year, month=prev_month_month) }}" class="btn btn-outline-primary">&larr; Mese Precedente</a>
         </div>
-        <div class="col-4 text-center">
+        <div class="col-md-4 text-center">
             <h4 class="mb-0">{{ title.split(' - ')[1] }}</h4>
         </div>
-        <div class="col-4 text-right">
+        <div class="col-md-4 text-right">
             <a href="{{ url_for('main.monthly_calendar', year=next_month_year, month=next_month_month) }}" class="btn btn-outline-primary">Mese Successivo &rarr;</a>
+        </div>
+    </div>
+
+    <div class="accordion mb-4" id="filterAccordion">
+        <div class="card">
+            <div class="card-header" id="headingOne">
+                <h2 class="mb-0">
+                    <button class="btn btn-link btn-block text-left" type="button" data-toggle="collapse" data-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                        Filtri di Ricerca
+                    </button>
+                </h2>
+            </div>
+            <div id="collapseOne" class="collapse" aria-labelledby="headingOne" data-parent="#filterAccordion">
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('main.monthly_calendar', year=year, month=month) }}">
+                        {{ form.hidden_tag() }}
+                        <div class="row">
+                            {% if 'Admin' in user_role_names or 'Responsabile' in user_role_names %}
+                            <div class="col-md-3">{{ render_field(form.ufficio) }}</div>
+                            <div class="col-md-3">{{ render_field(form.dipendente) }}</div>
+                                {% if 'Admin' in user_role_names %}
+                                <div class="col-md-3">{{ render_field(form.responsabile) }}</div>
+                                {% endif %}
+                            {% endif %}
+                            <div class="col-md-3">{{ render_field(form.stato) }}</div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                {{ form.submit(class="btn btn-primary") }}
+                                <a href="{{ url_for('main.monthly_calendar', year=year, month=month) }}" class="btn btn-secondary">Pulisci Filtri</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -38,13 +74,28 @@
                     </div>
                     <small>
                         {% for utente, req in day_data.requests %}
-                            <div>
-                                <strong>{{ utente.nome }} {{ utente.cognome }}</strong>
-                                <br>
-                                {% if req.note_utente %}<span class="text-info">{{ req.note_utente }}</span>{% endif %}
+                            {% set can_view_details = 'Admin' in user_role_names or 'Responsabile' in user_role_names or req.id_utente == current_user.id %}
+                            <div class="mb-2">
+                                <strong>{{ utente.cognome }} {{ utente.nome }}</strong>
+                                {% if can_view_details %}
+                                    <br>
+                                    <span class="badge badge-info">{{ utente.ufficio.nome_ufficio }}</span>
+                                    <span class="badge 
+                                        {% if req.stato == 'Approvata' %}badge-success
+                                        {% elif req.stato == 'Rifiutata' %}badge-danger
+                                        {% else %}badge-warning
+                                        {% endif %}">
+                                        {{ req.stato }}
+                                    </span>
+                                {% elif req.stato == 'Approvata' %}
+                                    <br>
+                                     <span class="badge badge-info">{{ utente.ufficio.nome_ufficio }}</span>
+                                {% endif %}
                             </div>
                         {% else %}
-                            <span class="text-muted">Nessuno</span>
+                            {% if day_data.day %}
+                            <span class="text-muted"></span>
+                            {% endif %}
                         {% endfor %}
                     </small>
                 </td>
@@ -57,7 +108,7 @@
 
 <style>
     .calendar-table td {
-        height: 100px; /* Adjust as needed */
+        height: 120px; /* Increased height */
         vertical-align: top;
         font-size: 0.85em;
     }
@@ -69,17 +120,11 @@
     .current-day {
         background-color: #d1ecf1; /* Light blue for current day */
         border-radius: 50%;
-        padding: 3px;
+        width: 30px;
+        height: 30px;
+        line-height: 22px;
         display: inline-block;
-    }
-    .calendar-table ul {
-        list-style-type: none;
-        padding: 0;
-        margin: 0;
-    }
-    .calendar-table ul li {
-        margin-bottom: 3px;
+        text-align: center;
     }
 </style>
-
 {% endblock %}

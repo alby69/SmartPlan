@@ -14,6 +14,7 @@
                 <form method="POST" action="{{ url_for('main.richiesta_smart_working') }}" novalidate>
                     {{ form.hidden_tag() }}
                     
+                    {{ render_field(form.nome) }}
                     {{ render_field(form.data_inizio_periodo) }}
                     {{ render_field(form.data_fine_periodo) }}
                     

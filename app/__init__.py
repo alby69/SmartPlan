@@ -2,10 +2,12 @@ import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
+from flask_migrate import Migrate
 from config import Config
 
 # Inizializza le estensioni
 db = SQLAlchemy()
+migrate = Migrate()
 login_manager = LoginManager()
 # Imposta la rotta a cui reindirizzare per il login (il nome è 'blueprint.funzione')
 login_manager.login_view = 'auth.login'
@@ -28,6 +30,7 @@ def create_app(config_class=Config):
 
     # Inizializza le estensioni con l'app
     db.init_app(app)
+    migrate.init_app(app, db)
     login_manager.init_app(app)
 
     # Importa i modelli qui per il contesto dell'applicazione

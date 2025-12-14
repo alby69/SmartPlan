@@ -65,6 +65,9 @@ class Richiesta(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     id_utente = db.Column(db.Integer, db.ForeignKey('utenti.id'), nullable=False)
     
+    nome = db.Column(db.String(150), nullable=True) # Nome della richiesta
+    parent_id = db.Column(db.Integer, db.ForeignKey('richieste.id'), nullable=True)
+
     data_inizio_periodo = db.Column(db.Date, nullable=False)
     data_fine_periodo = db.Column(db.Date, nullable=False)
     giorni_settimana = db.Column(db.JSON, nullable=False)
@@ -77,8 +80,11 @@ class Richiesta(db.Model):
     data_creazione = db.Column(db.DateTime, default=datetime.utcnow)
     data_ultima_modifica = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Relazione
+    # Relazioni
     utente = relationship("Utente", back_populates="richieste")
+    modifiche = relationship("Richiesta",
+                             backref=db.backref('parent', remote_side=[id]),
+                             cascade="all, delete-orphan")
 
     def __repr__(self):
         return f'<Richiesta id:{self.id} da {self.id_utente} [{self.stato}]>'

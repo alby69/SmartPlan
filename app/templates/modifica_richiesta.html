@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_form_helper.html" import render_field %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">{{ title }} per la richiesta '{{ parent_richiesta.nome }}'</h4>
+                <p class="mb-0">Periodo originale: {{ parent_richiesta.data_inizio_periodo.strftime('%d/%m/%Y') }} - {{ parent_richiesta.data_fine_periodo.strftime('%d/%m/%Y') }}</p>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="" novalidate>
+                    {{ form.hidden_tag() }}
+                    {{ form.parent_id() }}
+                    <div class="form-group">
+                        {{ render_field(form.nome) }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ render_field(form.data_inizio_periodo) }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ render_field(form.data_fine_periodo) }}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        {{ form.giorni_settimana.label(class="form-label") }}
+                        <div>
+                            {% for subfield in form.giorni_settimana %}
+                                <div class="form-check form-check-inline">
+                                    {{ subfield(class="form-check-input") }}
+                                    {{ subfield.label(class="form-check-label") }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% if form.giorni_settimana.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.giorni_settimana.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ render_field(form.note_utente) }}
+                    </div>
+                    <div class="form-group">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('main.mie_richieste') }}" class="btn btn-secondary">Annulla</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

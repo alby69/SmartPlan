@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField, TextAreaField, SelectMultipleField
+from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField, TextAreaField, SelectMultipleField, HiddenField
 from wtforms.fields import DateField
 from wtforms.validators import DataRequired, Email, EqualTo, ValidationError, Optional
 from wtforms_sqlalchemy.fields import QuerySelectField, QuerySelectMultipleField
@@ -95,6 +95,7 @@ class EditUtenteForm(FlaskForm):
 
 class RichiestaSmartWorkingForm(FlaskForm):
     """Form per inviare una richiesta di smart working."""
+    nome = StringField('Nome Richiesta', validators=[Optional()])
     data_inizio_periodo = DateField('Data Inizio Periodo', format='%Y-%m-%d', validators=[DataRequired()])
     data_fine_periodo = DateField('Data Fine Periodo', format='%Y-%m-%d', validators=[DataRequired()])
     
@@ -119,6 +120,35 @@ class RichiestaSmartWorkingForm(FlaskForm):
         if field.data < self.data_inizio_periodo.data:
             raise ValidationError('La data di fine periodo non può essere precedente alla data di inizio.')
 
+class ModificaRichiestaForm(FlaskForm):
+    """Form per modificare una richiesta di smart working esistente."""
+    parent_id = HiddenField('Parent ID')
+    nome = StringField('Nome Modifica', validators=[Optional()])
+    data_inizio_periodo = DateField('Data Inizio Periodo', format='%Y-%m-%d', validators=[DataRequired()])
+    data_fine_periodo = DateField('Data Fine Periodo', format='%Y-%m-%d', validators=[DataRequired()])
+    
+    giorni_settimana = SelectMultipleField(
+        'Giorni Smart Working',
+        choices=[
+            ('Lunedì', 'Lunedì'),
+            ('Martedì', 'Martedì'),
+            ('Mercoledì', 'Mercoledì'),
+            ('Giovedì', 'Giovedì'),
+            ('Venerdì', 'Venerdì')
+        ],
+        option_widget=widgets.CheckboxInput(),
+        widget=widgets.ListWidget(prefix_label=False),
+        validators=[DataRequired(message='Seleziona almeno un giorno della settimana.')]
+    )
+    
+    note_utente = TextAreaField('Note (opzionale)', validators=[Optional()])
+    submit = SubmitField('Salva Modifica')
+
+    def validate_data_fine_periodo(self, field):
+        if field.data < self.data_inizio_periodo.data:
+            raise ValidationError('La data di fine periodo non può essere precedente alla data di inizio.')
+
+
 class GestioneRichiesteForm(FlaskForm):
     """Form per la gestione delle richieste da parte del responsabile."""
     stato = SelectField('Stato', choices=[
@@ -128,3 +158,20 @@ class GestioneRichiesteForm(FlaskForm):
     ], validators=[DataRequired()])
     note_responsabile = TextAreaField('Note del Responsabile (opzionale)', validators=[Optional()])
     submit = SubmitField('Aggiorna Stato Richiesta')
+
+def utenti_query():
+    return Utente.query
+
+class CalendarFilterForm(FlaskForm):
+    """Form per filtrare il calendario delle richieste di smart working."""
+    ufficio = QuerySelectField('Ufficio', query_factory=uffici_query, get_label='nome_ufficio', allow_blank=True, blank_text='-- Tutti gli uffici --')
+    stato = SelectField('Stato', choices=[
+        ('', '-- Tutti gli stati --'),
+        ('Approvata', 'Approvata'),
+        ('Ricevuta', 'Ricevuta'),
+        ('Rifiutata', 'Rifiutata')
+    ], validators=[Optional()])
+    dipendente = QuerySelectField('Dipendente', query_factory=utenti_query, get_label=lambda u: f'{u.cognome} {u.nome}', allow_blank=True, blank_text='-- Tutti i dipendenti --')
+    responsabile = QuerySelectField('Responsabile', query_factory=responsabili_query, get_label=lambda u: f'{u.cognome} {u.nome}', allow_blank=True, blank_text='-- Tutti i responsabili --')
+    submit = SubmitField('Filtra')
+    clear = SubmitField('Pulisci Filtri')
