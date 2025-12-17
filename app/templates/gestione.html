@@ -43,7 +43,7 @@
                             </td>
                         {% endfor %}
                         <td>
-                            <a href="{{ url_for('main.modifica', model_name=model_name, id=item.id) }}" class="btn btn-secondary btn-sm">Modifica</a>
+                            <a href="{{ url_for('main.modifica', lang_code=g.lang_code, model_name=model_name, id=item.id) }}" class="btn btn-secondary btn-sm">Modifica</a>
                             {# Qui potremmo aggiungere un pulsante Elimina in futuro #}
                         </td>
                     </tr>
@@ -62,7 +62,7 @@
         <h4>Aggiungi Nuovo {{ model_name.capitalize() }}</h4>
     </div>
     <div class="card-body">
-        <form method="POST" action="{{ url_for('main.gestione', model_name=model_name) }}" novalidate>
+        <form method="POST" action="{{ url_for('main.gestione', lang_code=g.lang_code, model_name=model_name) }}" novalidate>
             {{ form.hidden_tag() }}
             
             {% if model_name == 'utente' %}

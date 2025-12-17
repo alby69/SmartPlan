@@ -3,6 +3,7 @@ from app import db
 from app.models import Ruolo, Ufficio, Utente
 from werkzeug.security import generate_password_hash
 from flask.cli import with_appcontext
+from flask_babel import _
 
 @click.command('create-admin')
 @click.argument('email')
@@ -16,7 +17,7 @@ def create_admin(email, password, nome, cognome):
     # Verifica se l\'utente esiste già
     existing_user = Utente.query.filter_by(email=email).first()
     if existing_user:
-        click.echo(f'Errore: Un utente con email "{email}" esiste già.')
+        click.echo(_('Error: A user with email "%(email)s" already exists.', email=email))
         return
 
     # Crea il ruolo 'Admin' se non esiste
@@ -25,7 +26,7 @@ def create_admin(email, password, nome, cognome):
         admin_role = Ruolo(nome_ruolo='Admin')
         db.session.add(admin_role)
         db.session.commit() # Commit immediato per rendere il ruolo disponibile
-        click.echo('Ruolo "Admin" creato.')
+        click.echo(_('Role "Admin" created.'))
     
     # Crea un ufficio di esempio 'Amministrazione' se non esiste
     ufficio_admin = Ufficio.query.filter_by(nome_ufficio='Amministrazione').first()
@@ -33,7 +34,7 @@ def create_admin(email, password, nome, cognome):
         ufficio_admin = Ufficio(nome_ufficio='Amministrazione')
         db.session.add(ufficio_admin)
         db.session.commit() # Commit immediato per rendere l\'ufficio disponibile
-        click.echo('Ufficio "Amministrazione" creato.')
+        click.echo(_('Department "Amministrazione" created.'))
 
     # Crea l\'utente amministratore
     hashed_password = generate_password_hash(password)
@@ -48,12 +49,12 @@ def create_admin(email, password, nome, cognome):
     db.session.add(admin_user)
     db.session.commit()
     
-    click.echo(f'Utente Amministratore "{nome} {cognome}" con email "{email}" creato con successo!')
+    click.echo(_('Administrator user "%(name)s" with email "%(email)s" created successfully!', name=f"{nome} {cognome}", email=email))
 
 @click.command('populate-db')
 @with_appcontext
 def populate_db():
-    """Popola il database con dati di esempio (Ruoli, Uffici, Utenti)."""
+    """Populates the database with sample data (Roles, Departments, Users)."""
     click.echo("Popolamento del database con dati di esempio...")
 
     # --- Ruoli ---
@@ -64,7 +65,7 @@ def populate_db():
         if not ruolo:
             ruolo = Ruolo(nome_ruolo=r_name)
             db.session.add(ruolo)
-            click.echo(f"  Aggiunto Ruolo: {r_name}")
+            click.echo(f"  Added Role: {r_name}")
         ruoli_obj[r_name] = ruolo
     db.session.commit()
 
@@ -76,7 +77,7 @@ def populate_db():
         if not ufficio:
             ufficio = Ufficio(nome_ufficio=u_name)
             db.session.add(ufficio)
-            click.echo(f"  Aggiunto Ufficio: {u_name}")
+            click.echo(f"  Added Department: {u_name}")
         uffici_obj[u_name] = ufficio
     db.session.commit()
 
@@ -92,12 +93,12 @@ def populate_db():
         )
         admin_user.roles.append(ruoli_obj['Admin'])
         db.session.add(admin_user)
-        click.echo(f"  Aggiunto Utente: {admin_user.nome} {admin_user.cognome} (Admin)")
+        click.echo(f"  Added User: {admin_user.nome} {admin_user.cognome} (Admin)")
     else:
         # Assicurati che l'admin abbia il ruolo Admin
         if ruoli_obj['Admin'] not in admin_user.roles.all():
             admin_user.roles.append(ruoli_obj['Admin'])
-            click.echo(f"  Ruolo Admin aggiunto a {admin_user.email}")
+            click.echo(f"  Admin role added to {admin_user.email}")
 
 
     # Responsabile di esempio
@@ -112,11 +113,11 @@ def populate_db():
         responsabile_user.roles.append(ruoli_obj['Responsabile'])
         responsabile_user.roles.append(ruoli_obj['Dipendente']) # Un responsabile è anche dipendente
         db.session.add(responsabile_user)
-        click.echo(f"  Aggiunto Utente: {responsabile_user.nome} {responsabile_user.cognome} (Responsabile)")
+        click.echo(f"  Added User: {responsabile_user.nome} {responsabile_user.cognome} (Manager)")
     else:
         if ruoli_obj['Responsabile'] not in responsabile_user.roles.all():
             responsabile_user.roles.append(ruoli_obj['Responsabile'])
-            click.echo(f"  Ruolo Responsabile aggiunto a {responsabile_user.email}")
+            click.echo(f"  Manager role added to {responsabile_user.email}")
 
 
     # Dipendenti di esempio
@@ -138,15 +139,14 @@ def populate_db():
             for role in roles:
                 user.roles.append(role)
             db.session.add(user)
-            click.echo(f"  Aggiunto Utente: {nome} {cognome}")
+            click.echo(f"  Added User: {nome} {cognome}")
         else:
             # Assicurati che abbia i ruoli corretti
             for role in roles:
                 if role not in user.roles.all():
                     user.roles.append(role)
-                    click.echo(f"  Ruolo {role.nome_ruolo} aggiunto a {user.email}")
+                    click.echo(f"  Role {role.nome_ruolo} added to {user.email}")
 
 
     db.session.commit()
-    click.echo("Popolamento database completato!")
-
+    click.echo("Database population complete!")

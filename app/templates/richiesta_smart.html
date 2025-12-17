@@ -11,7 +11,7 @@
                 <h4 class="mb-0">{{ title }}</h4>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ url_for('main.richiesta_smart_working') }}" novalidate>
+                <form method="POST" action="{{ url_for('main.richiesta_smart_working', lang_code=g.lang_code) }}" novalidate>
                     {{ form.hidden_tag() }}
                     
                     {{ render_field(form.nome) }}

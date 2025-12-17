@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>{% block title %}SmartPlan{% endblock %}</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <!-- Font Awesome per le icone -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <style>
         body { background-color: #f8f9fa; }
         .container { max-width: 800px; }
@@ -13,7 +15,7 @@
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <a class="navbar-brand" href="{{ url_for('main.index') }}">SmartPlan</a>
+        <a class="navbar-brand" href="{{ url_for('main.index', lang_code=g.lang_code) }}">SmartPlan</a>
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -23,17 +25,29 @@
                     {% for item in main_menu_items %}
                         {% if item.is_visible %}
                             <li class="nav-item">
-                                {% if item.kwargs %}
-                                    <a class="nav-link" href="{{ url_for(item.endpoint, **item.kwargs) }}">{{ item.text }}</a>
-                                {% else %}
-                                    <a class="nav-link" href="{{ url_for(item.endpoint) }}">{{ item.text }}</a>
-                                {% endif %}
+                                <a class="nav-link" href="{{ item.url }}">{{ item.text }}</a>
                             </li>
                         {% endif %}
                     {% endfor %}
                 {% endif %}
             </ul>
             <ul class="navbar-nav">
+                <!-- Selettore della lingua -->
+                {% if get_locale() %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="languageSelector" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fas fa-globe"></i> {{ g.lang_code | upper }}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="languageSelector">
+                        {% for lang in config['LANGUAGES'] %}
+                        <a class="dropdown-item {% if get_locale() == lang %}active{% endif %}" href="{{ url_for('main.set_language', lang_code=g.lang_code, language=lang) }}">
+                            {{ lang | upper }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </li>
+                {% endif %}
+
                 {% if current_user.is_authenticated %}
                     <li class="nav-item">
                         <span class="navbar-text">
@@ -41,11 +55,11 @@
                         </span>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('auth.logout') }}">Logout</a>
+                        <a class="nav-link" href="{{ url_for('auth.logout', lang_code=g.lang_code) }}">Logout</a>
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('auth.login') }}">Login</a>
+                        <a class="nav-link" href="{{ url_for('auth.login', lang_code=g.lang_code) }}">Login</a>
                     </li>
                 {% endif %}
             </ul>

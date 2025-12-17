@@ -6,3 +6,4 @@ WTForms-SQLAlchemy
 email-validator
 Flask-Login
 Flask-Migrate
+Flask-Babel>=4.0.0

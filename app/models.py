@@ -4,7 +4,7 @@ from werkzeug.security import check_password_hash
 from flask_login import UserMixin
 from sqlalchemy.orm import relationship
 
-# Tabella di associazione per la relazione molti-a-molti tra Utente and Ruolo
+# Association table for the many-to-many relationship between User and Role
 utente_ruoli = db.Table('utente_ruoli',
     db.Column('utente_id', db.Integer, db.ForeignKey('utenti.id'), primary_key=True),
     db.Column('ruolo_id', db.Integer, db.ForeignKey('ruoli.id'), primary_key=True)
@@ -65,7 +65,7 @@ class Richiesta(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     id_utente = db.Column(db.Integer, db.ForeignKey('utenti.id'), nullable=False)
     
-    nome = db.Column(db.String(150), nullable=True) # Nome della richiesta
+    nome = db.Column(db.String(150), nullable=True) # Request name
     parent_id = db.Column(db.Integer, db.ForeignKey('richieste.id'), nullable=True)
 
     data_inizio_periodo = db.Column(db.Date, nullable=False)
@@ -80,11 +80,11 @@ class Richiesta(db.Model):
     data_creazione = db.Column(db.DateTime, default=datetime.utcnow)
     data_ultima_modifica = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    # Relazioni
+    # Relationships
     utente = relationship("Utente", back_populates="richieste")
     modifiche = relationship("Richiesta",
                              backref=db.backref('parent', remote_side=[id]),
                              cascade="all, delete-orphan")
 
     def __repr__(self):
-        return f'<Richiesta id:{self.id} da {self.id_utente} [{self.stato}]>'
+        return f'<Richiesta id:{self.id} from {self.id_utente} [{self.stato}]>'

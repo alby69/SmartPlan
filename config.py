@@ -16,3 +16,9 @@ class Config:
     
     # Disabilita una feature di SQLAlchemy non necessaria che consuma risorse
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Lingue supportate dall'applicazione
+    LANGUAGES = ['it', 'en']
+
+    # Imposta la locale predefinita per Flask-Babel
+    BABEL_DEFAULT_LOCALE = 'it'

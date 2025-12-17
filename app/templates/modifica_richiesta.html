@@ -49,7 +49,7 @@
                     </div>
                     <div class="form-group">
                         {{ form.submit(class="btn btn-primary") }}
-                        <a href="{{ url_for('main.mie_richieste') }}" class="btn btn-secondary">Annulla</a>
+                        <a href="{{ url_for('main.mie_richieste', lang_code=g.lang_code) }}" class="btn btn-secondary">Annulla</a>
                     </div>
                 </form>
             </div>

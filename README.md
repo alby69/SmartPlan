@@ -1,168 +1,224 @@
 # SmartPlan
 
-SmartPlan è un progetto web in Python/Flask per gestire la pianificazione e l'approvazione delle richieste di smart working per i dipendenti di un'azienda.
+SmartPlan is a Python/Flask web application designed to streamline the management of smart working requests within a company.
 
-## Caratteristiche Principali
-- **Gestione Utenti**: Sistema robusto con autenticazione (login/logout) e autorizzazione basata sui ruoli. Un utente può avere più ruoli (es. Dipendente e Responsabile).
-- **Gestione Generica Entità**: Interfaccia unificata per la creazione, visualizzazione e modifica di Ruoli, Uffici e Utenti.
-- **Flusso di Richieste Smart Working**: I dipendenti possono inviare richieste per periodi specifici di smart working.
-- **Approvazione Richieste**: I responsabili hanno il compito di approvare o respingere le richieste dei loro dipendenti.
-- **Visualizzazione Calendario**: Consulta un calendario mensile e settimanale per vedere i giorni di smart working di tutti i dipendenti.
+## Main Features
+- **User Management**: Robust system with authentication (login/logout) and role-based authorization. A user can have multiple roles (e.g., Employee and Manager).
+- **Generic Entity Management**: Unified interface for creating, viewing, and modifying Roles, Departments, and Users.
+- **Smart Working Request Flow**: Employees can submit requests for specific periods of smart working.
+- **Request Approval**: Managers are responsible for approving or rejecting their employees' requests.
+- **Calendar View**: A monthly and weekly calendar provides a clear overview of all employees' scheduled smart working days.
 
 ---
 
-## Struttura del Progetto
+## Project Structure
 
-Il progetto segue un'architettura basata sul pattern "Application Factory" di Flask, che favorisce modularità, testabilità e scalabilità.
+The project follows an "Application Factory" architectural pattern in Flask, which promotes modularity, testability, and scalability.
 
 ```
 SmartPlan/
-├── app/                      <-- Contiene il cuore dell'applicazione
-│   ├── __init__.py           # Application Factory, inizializzazione di Flask e delle estensioni.
-│   ├── models.py             # Definizione dei modelli del database (SQLAlchemy).
-│   ├── forms.py              # Definizione dei form web (WTForms).
-│   ├── routes.py             # Rotte principali e logica di gestione generica.
-│   ├── auth.py               # Rotte e logica per l'autenticazione (login/logout).
-│   ├── decorators.py         # Decoratori personalizzati (es. @admin_required).
-│   ├── commands.py           # Comandi personalizzati per la CLI di Flask (es. popolamento DB).
-│   └── templates/            # Contiene i template HTML (Jinja2).
-│       ├── base.html         # Layout base dell'applicazione.
-│       ├── index.html        # Pagina iniziale.
-│       ├── _form_helper.html # Macro per il rendering generico dei campi form.
-│       ├── gestione.html     # Template generico per listare e aggiungere entità.
-│       ├── modifica.html     # Template generico per modificare entità.
-│       ├── richiesta_smart.html # Form per le richieste di smart working.
-│       ├── mie_richieste.html # Elenco delle richieste di smart working dell'utente.
-│       ├── gestione_richieste_resp.html # Gestione richieste smart working per responsabili.
-│       ├── calendar_monthly.html # Vista calendario mensile delle richieste smart working.
-│       ├── calendar_weekly.html # Vista calendario settimanale delle richieste smart working.
-│       └── auth/             # Template specifici per l'autenticazione.
-│           └── login.html    # Pagina di login.
+├── app/                      <-- Contains the core of the application
+│   ├── __init__.py           # Application Factory, Flask and extensions initialization.
+│   ├── models.py             # Database model definitions (SQLAlchemy).
+│   ├── forms.py              # Web form definitions (Flask-WTF).
+│   ├── routes.py             # Main routes and generic management logic.
+│   ├── auth.py               # Routes and logic for authentication (login/logout).
+│   ├── decorators.py         # Custom decorators (e.g., @admin_required).
+│   ├── commands.py           # Custom commands for Flask CLI (e.g., DB population).
+│   └── templates/            # Contains HTML templates (Jinja2).
+│       ├── base.html         # Base application layout.
+│       ├── index.html        # Homepage.
+│       ├── _form_helper.html # Macro for generic form field rendering.
+│       ├── manage_entity.html # Generic template for listing and adding entities.
+│       ├── edit_entity.html     # Generic template for modifying entities.
+│       ├── new_request.html # Form for smart working requests.
+│       ├── my_requests.html # List of user's smart working requests.
+│       ├── team_requests.html # Smart working request management for managers.
+│       ├── calendar_monthly.html # Monthly smart working requests calendar view.
+│       ├── calendar_weekly.html # Weekly smart working requests calendar view.
+│       └── auth/             # Specific templates for authentication.
+│           └── login.html    # Login page.
 │
-├── instance/                 <-- Cartella generata da Flask (non versionata)
-│   └── app.db                # Database SQLite locale (se usato)
+├── instance/                 <-- Folder generated by Flask (not versioned)
+│   └── app.db                # Local SQLite database (if used)
 │
-├── .venv/                    <-- Ambiente virtuale Python
+├── .venv/                    <-- Python virtual environment
 │
-├── app.py                    # Punto di ingresso principale per l'esecuzione dell'app.
-├── config.py                 # File di configurazione (chiavi segrete, URL del database, ecc.).
-├── requirements.txt          # Elenco delle dipendenze Python del progetto.
-├── .env                      # Variabili d'ambiente (dati sensibili o configurazioni locali).
-└── .gitignore                # File e cartelle ignorati dal controllo versione Git.
+├── wsgi.py                   # Main entry point for application execution (e.g., for Gunicorn/Waitress).
+├── config.py                 # Configuration file (secret keys, database URL, etc.).
+├── requirements.txt          # List of project's Python dependencies.
+├── .env                      # Environment variables (sensitive data or local configurations).
+└── .gitignore                # Files and folders ignored by Git version control.
 ```
 
 ---
 
-## Setup e Installazione
+## Setup and Installation
 
-Per configurare e avviare il progetto in locale, segui questi passaggi:
+To set up and run the project locally, follow these steps:
 
-**1. Clona il repository**
-Se non l'hai già fatto, clona il repository e naviga nella sua directory:
+**1. Clone the repository**
+If you haven't already, clone the repository and navigate into its directory:
 ```bash
-git clone <URL_DEL_TUO_REPOSITORY>
+git clone <YOUR_REPOSITORY_URL> SmartPlan
 cd SmartPlan
 ```
 
-**2. Crea e attiva un ambiente virtuale**
-È buona pratica isolare le dipendenze del progetto.
+**2. Create and activate a virtual environment**
+It is good practice to isolate project dependencies.
 ```bash
-# Su macOS/Linux
+# On macOS/Linux
 python3 -m venv .venv
 source .venv/bin/activate
 
-# Su Windows
+# On Windows
 python -m venv .venv
 .venv\Scripts\activate
 ```
 
-**3. Installa le dipendenze**
-Con l'ambiente virtuale attivo, installa tutte le librerie necessarie:
+**3. Install dependencies**
+With the virtual environment active, install all necessary libraries:
 ```bash
 pip install -r requirements.txt
 ```
 
-**4. Imposta le Variabili d'Ambiente**
+**4. Set Environment Variables**
 ```bash
-# Imposta la variabile d'ambiente FLASK_APP
+# Set the FLASK_APP environment variable
 export FLASK_APP=app.py
+
+# Initialize the database if it doesn't exist (alternative to flask db upgrade for initial development)
+flask shell <<EOF
+from app import db
+db.create_all()
+exit()
+EOF
 ```
 
-**5. Inizializza il Database**
-La prima volta che imposti il progetto, o ogni volta che ci sono aggiornamenti dello schema, usa Flask-Migrate per creare o aggiornare il database.
+**5. Initialize the Database**
+The first time you set up the project, or whenever there are schema updates, use Flask-Migrate to create or update the database.
 ```bash
-# Crea o aggiorna il database all'ultima versione
+# Create or update the database to the latest version
 flask db upgrade
 ```
 
-**6. Crea un Utente Amministratore**
-Utilizza il comando CLI personalizzato per creare il tuo primo utente con privilegi di amministratore.
+**6. Create an Administrator User**
+Use the custom CLI command to create your first user with administrator privileges.
 ```bash
-flask create-admin tua_email@example.com tua_password --nome "NomeAdmin" --cognome "CognomeAdmin"
+flask create-admin your_email@example.com your_password --first_name "AdminFirstName" --last_name "AdminLastName"
 ```
-Sostituisci `tua_email@example.com` e `tua_password` con le credenziali desiderate.
+Replace `your_email@example.com` and `your_password` with your desired credentials.
 
-**7. Popola il Database con Dati di Esempio (Opzionale)**
-Per testare l'applicazione con un set di dati più completo (ruoli, uffici, utenti di esempio), esegui:
+**7. Populate the Database with Sample Data (Optional)**
+To test the application with a more complete set of data (roles, departments, example users), run:
 ```bash
 flask populate-db
 ```
 
 ---
 
-## Gestione del Database con Flask-Migrate
+## Database Management with Flask-Migrate
 
-Questo progetto usa **Flask-Migrate** per gestire le modifiche allo schema del database in modo non distruttivo.
+This project uses **Flask-Migrate** to manage database schema changes non-destructively.
 
-### Setup Iniziale (Solo la prima volta)
-Se stai configurando il progetto da zero e la cartella `migrations` non esiste, esegui:
+### Initial Setup (First time only)
+If you are setting up the project from scratch and the `migrations` folder does not exist, run:
 ```bash
 flask db init
 ```
-Questo comando è già stato eseguito per questo progetto.
+This command has already been executed for this project.
 
-### Flusso di Lavoro per le Migrazioni
-Ogni volta che apporti modifiche ai modelli in `app/models.py` (es. aggiungi una colonna o una nuova tabella), segui questi passaggi per aggiornare il database:
+### Migration Workflow
+Whenever you make changes to the models in `app/models.py` (e.g., add a column or a new table), follow these steps to update the database:
 
-**1. Genera la migrazione**
-Crea automaticamente uno script di migrazione che riflette le tue modifiche:
+**1. Generate the migration**
+Automatically create a migration script that reflects your changes:
 ```bash
-flask db migrate -m "Messaggio descrittivo delle modifiche"
+flask db migrate -m "Descriptive message of changes"
 ```
 
-**2. Applica la migrazione**
-Applica le modifiche al database:
+**2. Apply the migration**
+Apply the changes to the database:
 ```bash
 flask db upgrade
 ```
 
 ---
 
-## Avvio dell'Applicazione
+## Internationalization (i18n)
 
-Con l'ambiente virtuale attivo e il database configurato, avvia il server di sviluppo:
+This project uses **Flask-Babel** for internationalization to support multiple languages. The default language is Italian (`it`), and English (`en`) is also supported.
+
+The entire translation process is managed through the `pybabel` command-line tool. Here is the complete workflow from start to finish.
+
+### Step 1: Configuration (Already Done)
+
+The `babel.cfg` file in the project's root directory tells `pybabel` which files to scan for translatable strings. It is configured to look for strings in all Python files (`.py`) and HTML templates (`.html`) inside the `app/` directory.
+
+### Step 2: Mark and Extract Translatable Strings
+
+Whenever you add or change text in the application that needs to be translated, you must first mark it in the code.
+*   In Python files (`.py`), use the `_()` function: `flash(_('Your request has been submitted.'))`
+*   In Jinja2 templates (`.html`), use the same `_()` function: `<h1>{{ _('My Requests') }}</h1>`
+
+After marking your strings, run the following command from the project's root directory to scan the files and create a template file (`messages.pot`). This file is the master list of all translatable text.
+```python
+pybabel extract -F babel.cfg -o messages.pot .
+```
+
+**3. Create or Update Language Files**
+
+If you are adding a new language, initialize its translation file:
+```bash
+flask babel init -i messages.pot -d app/translations -l <language_code>
+# Example: flask babel init -i messages.pot -d app/translations -l fr
+```
+
+If you have added new strings to the code, update the existing language files:
+```bash
+flask babel update -i messages.pot -d app/translations
+```
+
+**4. Translate the Strings**
+
+Edit the `.po` file for each language (e.g., `app/translations/en/LC_MESSAGES/messages.po`). Find the `msgstr` lines and fill in the translations.
+
+**5. Compile Translations**
+
+After translating, compile the `.po` files into `.mo` files, which are used by the application:
+```bash
+flask babel compile -d app/translations
+```
+
+The application is now ready to display the translated strings.
+
+---
+
+## Starting the Application
+
+With the virtual environment active and the database configured, start the development server:
 ```bash
 flask run
 ```
-L'applicazione sarà accessibile all'indirizzo `http://127.0.0.1:5000`.
+The application will be accessible at `http://127.0.0.1:5000`.
 
 ---
 
-## Utilizzo
+## Usage
 
-1.  **Login**: Accedi all'applicazione tramite la pagina di login (`/auth/login`) utilizzando l'utente amministratore creato.
-2.  **Gestione Entità**: Naviga nelle sezioni "Gestione Ruoli", "Gestione Uffici" e "Gestione Utenti" per visualizzare, aggiungere o modificare i record. Solo gli utenti con ruolo 'Admin' possono accedere a queste sezioni.
-3.  **Visualizzazione Calendario**: Dopo il login, puoi accedere al "Calendario Smart Working" dal menu di navigazione per visualizzare le richieste di smart working di tutti i dipendenti in una vista mensile o settimanale.
+1.  **Login**: Access the application through the login page (`/auth/login`) using the created administrator user.
+2.  **Manage Entities**: Navigate to "Manage Roles", "Manage Departments", and "Manage Users" sections to view, add, or modify records. Only users with the 'Admin' role can access these sections.
+3.  **Calendar View**: After logging in, you can access the "Smart Working Calendar" from the navigation menu to view all employees' smart working requests in a monthly or weekly view.
 
 ---
 
-## Modello Dati (SQLAlchemy)
+## Data Model (SQLAlchemy)
 
-Il database è strutturato sui seguenti modelli, con relazioni aggiornate:
+The database is structured on the following models, with updated relationships:
 
--   `Ruolo`: Definisce i ruoli utente (es. 'Admin', 'Dipendente', 'Responsabile'). Relazione molti-a-molti con `Utente`.
--   `Ufficio`: Definisce gli uffici aziendali (es. 'Marketing', 'IT').
--   `Utente`: Anagrafica degli utenti, estende `UserMixin` per `Flask-Login`. Include credenziali, ufficio, e una lista di `Ruoli` (molti-a-molti). Ogni utente può avere un `Responsabile` (relazione ricorsiva).
--   `Richiesta`: Traccia le richieste di smart working, il loro stato ('Ricevuta', 'Approvata', 'Respinta') e il periodo di validità.
+-   `Role`: Defines user roles (e.g., 'Admin', 'Employee', 'Manager'). Many-to-many relationship with `User`.
+-   `Department`: Defines company departments (e.g., 'Marketing', 'IT').
+-   `User`: User master data, extends `UserMixin` for `Flask-Login`. Includes credentials, department, and a list of `Roles` (many-to-many). Each user can have a `Manager` (recursive relationship).
+-   `Request`: Tracks smart working requests, their status ('Received', 'Approved', 'Rejected'), and validity period.
 
 ---

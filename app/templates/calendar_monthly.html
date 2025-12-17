@@ -7,13 +7,13 @@
     
     <div class="row mb-3 align-items-center">
         <div class="col-md-4">
-            <a href="{{ url_for('main.monthly_calendar', year=prev_month_year, month=prev_month_month) }}" class="btn btn-outline-primary">&larr; Mese Precedente</a>
+            <a href="{{ url_for('main.monthly_calendar', lang_code=g.lang_code, year=prev_month_year, month=prev_month_month) }}" class="btn btn-outline-primary">&larr; Mese Precedente</a>
         </div>
         <div class="col-md-4 text-center">
             <h4 class="mb-0">{{ title.split(' - ')[1] }}</h4>
         </div>
         <div class="col-md-4 text-right">
-            <a href="{{ url_for('main.monthly_calendar', year=next_month_year, month=next_month_month) }}" class="btn btn-outline-primary">Mese Successivo &rarr;</a>
+            <a href="{{ url_for('main.monthly_calendar', lang_code=g.lang_code, year=next_month_year, month=next_month_month) }}" class="btn btn-outline-primary">Mese Successivo &rarr;</a>
         </div>
     </div>
 
@@ -28,7 +28,7 @@
             </div>
             <div id="collapseOne" class="collapse" aria-labelledby="headingOne" data-parent="#filterAccordion">
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('main.monthly_calendar', year=year, month=month) }}">
+                    <form method="POST" action="{{ url_for('main.monthly_calendar', lang_code=g.lang_code, year=year, month=month) }}">
                         {{ form.hidden_tag() }}
                         <div class="row">
                             {% if 'Admin' in user_role_names or 'Responsabile' in user_role_names %}
@@ -43,7 +43,7 @@
                         <div class="row mt-3">
                             <div class="col-md-12">
                                 {{ form.submit(class="btn btn-primary") }}
-                                <a href="{{ url_for('main.monthly_calendar', year=year, month=month) }}" class="btn btn-secondary">Pulisci Filtri</a>
+                                <a href="{{ url_for('main.monthly_calendar', lang_code=g.lang_code, year=year, month=month) }}" class="btn btn-secondary">Pulisci Filtri</a>
                             </div>
                         </div>
                     </form>

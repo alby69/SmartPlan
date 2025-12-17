@@ -1,0 +1,119 @@
+# Italian translations for PROJECT.
+# Copyright (C) 2025 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2025-12-15 12:49+0100\n"
+"PO-Revision-Date: 2025-12-15 12:53+0100\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: it\n"
+"Language-Team: it <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.17.0\n"
+
+#: app/__init__.py:19
+msgid "Request Smart Working"
+msgstr "Richiesta Smart Working"
+
+#: app/__init__.py:24
+msgid "My Smart Requests"
+msgstr "Le mie richieste Smart Working"
+
+#: app/__init__.py:29
+msgid "Smart Working Calendar"
+msgstr "Calendario Smart Working"
+
+#: app/__init__.py:34
+msgid "Manage Employee Requests"
+msgstr "Gestione Richieste Utenti"
+
+#: app/__init__.py:39
+msgid "Manage Roles"
+msgstr "Gestione Ruoli"
+
+#: app/__init__.py:45
+msgid "Manage Departments"
+msgstr "Gestione Uffici"
+
+#: app/__init__.py:51
+msgid "Manage Users"
+msgstr "Gestione Utenti"
+
+#: app/__init__.py:59
+msgid "Per accedere a questa pagina è necessario effettuare il login."
+msgstr "Per accedere a questa pagina è necessario effettuare il login."
+
+#: app/auth.py:25
+msgid "Invalid credentials. Please try again."
+msgstr "Credenziali non valide. Riprova."
+
+#: app/auth.py:29
+msgid "Login successful!"
+msgstr "Login effettuato con successo!"
+
+#: app/auth.py:53 app/forms.py:13
+msgid "Login"
+msgstr "Login"
+
+#: app/auth.py:58
+msgid "You have been logged out."
+msgstr "Ti sei disconnesso"
+
+#: app/commands.py:20
+#, python-format
+msgid "Error: A user with email \"%(email)s\" already exists."
+msgstr "Errore: esiste già un utente con questa email."
+
+#: app/commands.py:29
+msgid "Role \"Admin\" created."
+msgstr "Ruolo \"Admin\" creato."
+
+#: app/commands.py:37
+msgid "Department \"Amministrazione\" created."
+msgstr "Ufficio \"Amministrazione\" creato."
+
+#: app/commands.py:52
+#, python-format
+msgid ""
+"Administrator user \"%(name)s\" with email \"%(email)s\" created "
+"successfully!"
+msgstr "Utente Administrator \"%(name)s\" con email \"%(email)s\" creato con successo!"
+
+#: app/decorators.py:11
+msgid "You do not have administrator permissions to access this page."
+msgstr "Non hai i permessi di amministratore per accedere a questa pagina."
+
+#: app/decorators.py:21
+msgid "You do not have manager permissions to access this page."
+msgstr "Non hai i permessi di manager per accedere a questa pagina."
+
+#: app/routes.py:100 app/routes.py:136
+msgid "Roles"
+msgstr "Ruoli"
+
+#: app/routes.py:90
+msgid "Role Name"
+msgstr "Nome ruolo"
+
+#: app/routes.py:114
+msgid "Departments"
+msgstr "Uffici"
+
+#: app/routes.py:128
+msgid "Users"
+msgstr "Utenti"
+
+#: app/routes.py:132
+msgid "Last Name"
+msgstr "Cognome"
+
+#: app/routes.py:133
+msgid "First Name"
+msgstr "Nome"
